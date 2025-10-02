@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>US States & Capitals Quiz</title>
+  <style>
+    :root{
+      --bg:#0f1724; --card:#0b1320; --accent:#60a5fa; --muted:#94a3b8; --correct:#16a34a; --wrong:#ef4444;
+      --glass: rgba(255,255,255,0.03);
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%; margin:0; background:linear-gradient(180deg,#061226 0%, #001424 100%); color:#e6eef8}
+    .app{
+      max-width:900px; margin:36px auto; padding:24px; background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:12px; box-shadow: 0 8px 30px rgba(0,0,0,0.6);
+      border:1px solid rgba(255,255,255,0.03);
+    }
+    header{display:flex;align-items:center;gap:16px; margin-bottom:18px}
+    header h1{margin:0;font-size:20px;letter-spacing:0.2px}
+    .controls{display:flex;gap:12px; flex-wrap:wrap; margin-bottom:18px}
+    .btn,select,input[type="number"]{
+      background:var(--glass); color:var(--accent); border:1px solid rgba(255,255,255,0.04);
+      padding:8px 12px; border-radius:8px; cursor:pointer; font-weight:600;
+    }
+    .btn:hover{filter:brightness(1.06)}
+    .main{display:grid; grid-template-columns: 1fr 320px; gap:20px}
+    @media (max-width:900px){ .main{grid-template-columns:1fr} }
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.008)); padding:18px; border-radius:10px; border:1px solid rgba(255,255,255,0.02)}
+    .question{font-size:20px; margin-bottom:14px}
+    .options{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+    .option{
+      padding:12px; border-radius:8px; background:rgba(255,255,255,0.02); cursor:pointer; border:1px solid rgba(255,255,255,0.02);
+      transition: all 160ms ease;
+    }
+    .option:hover{transform:translateY(-3px)}
+    .option.correct{background:linear-gradient(90deg, rgba(22,163,74,0.14), rgba(22,163,74,0.06)); border-color:rgba(22,163,74,0.3)}
+    .option.wrong{background:linear-gradient(90deg, rgba(239,68,68,0.12), rgba(239,68,68,0.04)); border-color:rgba(239,68,68,0.28)}
+    .meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;color:var(--muted);font-size:14px}
+    .progress-bar{height:10px;background:rgba(255,255,255,0.03); border-radius:999px; overflow:hidden}
+    .progress-fill{height:100%; background:linear-gradient(90deg,var(--accent), #4fd1c5); width:0%}
+    .side .stats{display:flex;flex-direction:column;gap:10px}
+    .stat{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,0.01);border:1px solid rgba(255,255,255,0.02)}
+    .footer{margin-top:18px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .small{font-size:13px;color:var(--muted)}
+    .review-list{max-height:280px;overflow:auto;padding-top:8px;display:flex;flex-direction:column;gap:8px}
+    .miss{padding:8px;border-radius:8px;background:rgba(255,255,255,0.01);border:1px solid rgba(255,255,255,0.02)}
+    .kbd{padding:2px 6px;border-radius:6px;background:rgba(255,255,255,0.03);font-weight:700;color:var(--accent);border:1px solid rgba(255,255,255,0.02)}
+  </style>
+</head>
+<body>
+  <div class="app" role="application" aria-label="US States and Capitals Quiz">
+    <header>
+      <img src="" alt="" style="width:44px;height:44px;border-radius:8px;background:linear-gradient(135deg,var(--accent),#4fd1c5);display:inline-block">
+      <div>
+        <h1>States & Capitals — Quiz</h1>
+        <div class="small">Test your knowledge of all 50 US state capitals.</div>
+      </div>
+    </header>
+
+    <div class="controls">
+      <label class="small" id="qcount-label">Questions:
+        <select id="questionCount" class="btn" aria-labelledby="qcount-label">
+          <option value="5">5</option>
+          <option value="10" selected>10</option>
+          <option value="20">20</option>
+          <option value="50">50</option>
+          <option value="0">All</option>
+        </select>
+      </label>
+
+      <button id="startBtn" class="btn">Start Quiz</button>
+      <button id="shuffleBtn" class="btn">Shuffle Questions</button>
+      <button id="resetHS" class="btn" title="Reset high score">Reset High Score</button>
+
+      <div class="small" style="align-self:center">Keyboard: <span class="kbd">1</span>–<span class="kbd">4</span> select, <span class="kbd">Enter</span> next</div>
+    </div>
+
+    <div class="main">
+      <div class="card">
+        <div class="meta">
+          <div id="qmeta">Question 0 / 0</div>
+          <div class="small">Score: <strong id="score">0</strong></div>
+        </div>
+
+        <div class="progress-bar" aria-hidden="true"><div class="progress-fill" id="progressFill"></div></div>
+
+        <div id="quizArea" style="margin-top:16px">
+          <div class="question" id="questionText">Press Start to begin the quiz.</div>
+
+          <div class="options" id="options">
+            <!-- options inserted here -->
+          </div>
+
+          <div style="margin-top:14px;display:flex;gap:8px">
+            <button id="nextBtn" class="btn" disabled>Next</button>
+            <button id="showAnswerBtn" class="btn" disabled>Show Answer</button>
+            <div style="flex:1"></div>
+            <div class="small" id="feedback" aria-live="polite"></div>
+          </div>
+        </div>
+
+        <div class="footer">
+          <div class="small">High Score: <strong id="highScore">0</strong></div>
+          <div class="small" id="timeTaken"></div>
+        </div>
+      </div>
+
+      <aside class="card side">
+        <div class="stats">
+          <div class="stat"><div class="small">Total Questions</div><div id="totalQs">0</div></div>
+          <div class="stat"><div class="small">Answered</div><div id="answered">0</div></div>
+          <div class="stat"><div class="small">Correct</div><div id="correct">0</div></div>
+          <div class="stat"><div class="small">Incorrect</div><div id="incorrect">0</div></div>
+        </div>
+
+        <h3 style="margin-top:16px;margin-bottom:8px">Missed Questions</h3>
+        <div class="review-list" id="missedList" aria-label="Missed questions (review)"></div>
+      </aside>
+    </div>
+  </div>
+
+<script>
+/* ===================== Data: 50 states and capitals ===================== */
+const STATE_CAPITALS = [
+  {state:"Alabama", capital:"Montgomery"},
+  {state:"Alaska", capital:"Juneau"},
+  {state:"Arizona", capital:"Phoenix"},
+  {state:"Arkansas", capital:"Little Rock"},
+  {state:"California", capital:"Sacramento"},
+  {state:"Colorado", capital:"Denver"},
+  {state:"Connecticut", capital:"Hartford"},
+  {state:"Delaware", capital:"Dover"},
+  {state:"Florida", capital:"Tallahassee"},
+  {state:"Georgia", capital:"Atlanta"},
+  {state:"Hawaii", capital:"Honolulu"},
+  {state:"Idaho", capital:"Boise"},
+  {state:"Illinois", capital:"Springfield"},
+  {state:"Indiana", capital:"Indianapolis"},
+  {state:"Iowa", capital:"Des Moines"},
+  {state:"Kansas", capital:"Topeka"},
+  {state:"Kentucky", capital:"Frankfort"},
+  {state:"Louisiana", capital:"Baton Rouge"},
+  {state:"Maine", capital:"Augusta"},
+  {state:"Maryland", capital:"Annapolis"},
+  {state:"Massachusetts", capital:"Boston"},
+  {state:"Michigan", capital:"Lansing"},
+  {state:"Minnesota", capital:"Saint Paul"},
+  {state:"Mississippi", capital:"Jackson"},
+  {state:"Missouri", capital:"Jefferson City"},
+  {state:"Montana", capital:"Helena"},
+  {state:"Nebraska", capital:"Lincoln"},
+  {state:"Nevada", capital:"Carson City"},
+  {state:"New Hampshire", capital:"Concord"},
+  {state:"New Jersey", capital:"Trenton"},
+  {state:"New Mexico", capital:"Santa Fe"},
+  {state:"New York", capital:"Albany"},
+  {state:"North Carolina", capital:"Raleigh"},
+  {state:"North Dakota", capital:"Bismarck"},
+  {state:"Ohio", capital:"Columbus"},
+  {state:"Oklahoma", capital:"Oklahoma City"},
+  {state:"Oregon", capital:"Salem"},
+  {state:"Pennsylvania", capital:"Harrisburg"},
+  {state:"Rhode Island", capital:"Providence"},
+  {state:"South Carolina", capital:"Columbia"},
+  {state:"South Dakota", capital:"Pierre"},
+  {state:"Tennessee", capital:"Nashville"},
+  {state:"Texas", capital:"Austin"},
+  {state:"Utah", capital:"Salt Lake City"},
+  {state:"Vermont", capital:"Montpelier"},
+  {state:"Virginia", capital:"Richmond"},
+  {state:"Washington", capital:"Olympia"},
+  {state:"West Virginia", capital:"Charleston"},
+  {state:"Wisconsin", capital:"Madison"},
+  {state:"Wyoming", capital:"Cheyenne"}
+];
+
+/* ===================== Utilities ===================== */
+function shuffle(arr){
+  for(let i=arr.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]]=[arr[j],arr[i]];
+  }
+  return arr;
+}
+function pickRandom(array, n){
+  const clone = array.slice();
+  shuffle(clone);
+  return clone.slice(0,n);
+}
+
+/* ===================== App State ===================== */
+let quiz = [];
+let currentIndex = 0;
+let score = 0;
+let startTime = null;
+let answeredCount = 0;
+let missed = []; // store {state, correct, chosen}
+const HSK_KEY = "us_states_capitals_highscore";
+
+/* ===================== DOM ===================== */
+const startBtn = document.getElementById('startBtn');
+const nextBtn = document.getElementById('nextBtn');
+const shuffleBtn = document.getElementById('shuffleBtn');
+const resetHS = document.getElementById('resetHS');
+const qCountSelect = document.getElementById('questionCount');
+const questionText = document.getElementById('questionText');
+const optionsEl = document.getElementById('options');
+const qmeta = document.getElementById('qmeta');
+const scoreEl = document.getElementById('score');
+const totalQsEl = document.getElementById('totalQs');
+const answeredEl = document.getElementById('answered');
+const correctEl = document.getElementById('correct');
+const incorrectEl = document.getElementById('incorrect');
+const progressFill = document.getElementById('progressFill');
+const highScoreEl = document.getElementById('highScore');
+const missedListEl = document.getElementById('missedList');
+const showAnswerBtn = document.getElementById('showAnswerBtn');
+const feedback = document.getElementById('feedback');
+const timeTaken = document.getElementById('timeTaken');
+
+/* ===================== Initialization ===================== */
+function loadHighScore(){
+  const hs = parseInt(localStorage.getItem(HSK_KEY) || "0", 10);
+  highScoreEl.textContent = hs;
+}
+loadHighScore();
+
+function resetStats(){
+  currentIndex = 0; score = 0; answeredCount=0; missed=[];
+  startTime = null;
+  scoreEl.textContent = score;
+  answeredEl.textContent = answeredCount;
+  correctEl.textContent = 0;
+  incorrectEl.textContent = 0;
+  missedListEl.innerHTML = "";
+  timeTaken.textContent = "";
+  progressFill.style.width = "0%";
+  feedback.textContent = "";
+}
+
+/* ===================== Quiz Logic ===================== */
+function makeQuiz(){
+  const qcount = parseInt(qCountSelect.value,10);
+  let pool = STATE_CAPITALS.slice();
+  shuffle(pool);
+  let count = qcount === 0 ? pool.length : Math.min(qcount, pool.length);
+  quiz = pool.slice(0,count);
+  totalQsEl.textContent = quiz.length;
+  resetStats();
+}
+
+function renderQuestion(){
+  if(!startTime) startTime = Date.now();
+  if(currentIndex >= quiz.length){
+    finishQuiz();
+    return;
+  }
+  const item = quiz[currentIndex];
+  qmeta.textContent = `Question ${currentIndex+1} / ${quiz.length}`;
+  questionText.textContent = `What is the capital of ${item.state}?`;
+  // prepare options: correct + 3 random wrong capitals
+  const capitalsPool = STATE_CAPITALS.map(x=>x.capital).filter(c => c !== item.capital);
+  const wrongs = pickRandom(capitalsPool, 3);
+  const options = shuffle([item.capital, ...wrongs]);
+  optionsEl.innerHTML = "";
+  options.forEach((opt, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    btn.setAttribute('data-answer', opt);
+    btn.setAttribute('data-index', idx);
+    btn.setAttribute('aria-pressed','false');
+    btn.innerHTML = `<strong style="display:block">${String.fromCharCode(65+idx)}.</strong> <span style="margin-left:6px">${opt}</span>`;
+    btn.onclick = () => selectOption(btn, item.capital);
+    optionsEl.appendChild(btn);
+  });
+  // UI updates
+  nextBtn.disabled = true;
+  showAnswerBtn.disabled = false;
+  feedback.textContent = "";
+  updateProgress();
+}
+
+function selectOption(button, correctCapital){
+  if(nextBtn.disabled === false && button.classList.contains('answered')) return;
+  const chosen = button.getAttribute('data-answer');
+  const allBtns = Array.from(optionsEl.children);
+  // disable all options
+  allBtns.forEach(b => b.style.pointerEvents = 'none');
+  const correctBtn = allBtns.find(b => b.getAttribute('data-answer') === correctCapital);
+  if(chosen === correctCapital){
+    button.classList.add('correct');
+    score++;
+    correctEl.textContent = parseInt(correctEl.textContent || "0") + 1;
+    feedback.textContent = "Correct! ✅";
+    feedback.style.color = "var(--accent)";
+  } else {
+    button.classList.add('wrong');
+    if(correctBtn) correctBtn.classList.add('correct');
+    missed.push({state: quiz[currentIndex].state, correct: correctCapital, chosen});
+    incorrectEl.textContent = parseInt(incorrectEl.textContent || "0") + 1;
+    feedback.textContent = `Wrong — correct is ${correctCapital}.`;
+    feedback.style.color = "var(--wrong)";
+  }
+  answeredCount++;
+  answeredEl.textContent = answeredCount;
+  scoreEl.textContent = score;
+  nextBtn.disabled = false;
+  showAnswerBtn.disabled = true;
+  updateMissedList();
+  // mark answered so repeated clicks are ignored
+  button.classList.add('answered');
+}
+
+function updateProgress(){
+  const percent = quiz.length ? Math.round((currentIndex/quiz.length)*100) : 0;
+  progressFill.style.width = percent + '%';
+}
+
+function nextQuestion(){
+  currentIndex++;
+  renderQuestion();
+}
+
+/* ===================== End & Review ===================== */
+function finishQuiz(){
+  const elapsed = Math.round((Date.now() - startTime)/1000);
+  timeTaken.textContent = `Time: ${elapsed}s`;
+  // fill progress 100%
+  progressFill.style.width = '100%';
+  questionText.textContent = `Quiz complete! You scored ${score} / ${quiz.length}.`;
+  optionsEl.innerHTML = "";
+  nextBtn.disabled = true;
+  showAnswerBtn.disabled = true;
+  // update high score
+  const oldHS = parseInt(localStorage.getItem(HSK_KEY) || "0",10);
+  if(score > oldHS){
+    localStorage.setItem(HSK_KEY, String(score));
+    highScoreEl.textContent = score;
+    feedback.textContent = `🎉 New high score! ${score}`;
+    feedback.style.color = "var(--accent)";
+  } else {
+    feedback.textContent = `Good job — try to beat the high score (${oldHS}).`;
+    feedback.style.color = "var(--muted)";
+  }
+}
+
+function updateMissedList(){
+  missedListEl.innerHTML = '';
+  if(missed.length === 0){
+    missedListEl.innerHTML = '<div class="small">No missed questions yet.</div>';
+    return;
+  }
+  missed.slice().reverse().forEach(m=>{
+    const div = document.createElement('div');
+    div.className = 'miss';
+    div.innerHTML = `<strong>${m.state}</strong><div class="small">Your answer: ${m.chosen} — Correct: ${m.correct}</div>`;
+    missedListEl.appendChild(div);
+  });
+}
+
+/* ===================== Controls ===================== */
+startBtn.addEventListener('click', ()=>{
+  makeQuiz();
+  loadHighScore();
+  renderQuestion();
+});
+
+shuffleBtn.addEventListener('click', ()=>{
+  shuffle(quiz);
+  currentIndex = 0;
+  resetStats();
+  totalQsEl.textContent = quiz.length;
+  renderQuestion();
+});
+
+nextBtn.addEventListener('click', ()=>{
+  nextQuestion();
+});
+
+showAnswerBtn.addEventListener('click', ()=>{
+  // reveal correct
+  const correctCapital = quiz[currentIndex].capital;
+  const allBtns = Array.from(optionsEl.children);
+  const correctBtn = allBtns.find(b => b.getAttribute('data-answer') === correctCapital);
+  if(correctBtn){
+    correctBtn.classList.add('correct');
+  }
+  // mark incorrect if none chosen
+  if(nextBtn.disabled){
+    // already answered
+  } else {
+    // user used show answer without choosing — count as incorrect
+    missed.push({state: quiz[currentIndex].state, correct: correctCapital, chosen: '(no answer)'});
+    incorrectEl.textContent = parseInt(incorrectEl.textContent || "0") + 1;
+    answeredCount++;
+    answeredEl.textContent = answeredCount;
+    nextBtn.disabled = false;
+    updateMissedList();
+    feedback.textContent = `Correct is ${correctCapital}.`;
+    feedback.style.color = "var(--muted)";
+  }
+  showAnswerBtn.disabled = true;
+});
+
+resetHS.addEventListener('click', ()=>{
+  localStorage.removeItem(HSK_KEY);
+  loadHighScore();
+  alert('High score reset.');
+});
+
+/* Keyboard shortcuts */
+document.addEventListener('keydown', (e)=>{
+  if(!quiz || quiz.length===0) return;
+  const key = e.key;
+  if(['1','2','3','4'].includes(key)){
+    const idx = parseInt(key,10)-1;
+    const btn = optionsEl.children[idx];
+    if(btn) btn.click();
+  } else if(key === 'Enter'){
+    if(!nextBtn.disabled) nextBtn.click();
+  }
+});
+
+/* Initialize default UI */
+resetStats();
+totalQsEl.textContent = 0;
+updateMissedList();
+
+</script>
+</body>
+</html>
